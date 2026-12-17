@@ -40,13 +40,16 @@ input[type=text],fieldset,#view{border-radius:0}
 <body>
 <main>
 <h1>Skin to PFP</h1>
+<nav style="grid-column:1/-1;display:flex;gap:8px;justify-content:center">
+  <button id="m3d" class="on">3D Figure</button><button id="m2d">2D Icon</button>
+</nav>
 <div class="panel">
   <canvas id="view" width="720" height="720"></canvas>
   <label><input type="checkbox" id="circ"> Circle preview (like Discord)</label>
   <button id="bajar">Download PNG (1200×1200)</button>
 </div>
 <div class="panel">
-  <fieldset><legend>Characters</legend>
+  <fieldset class="only3d"><legend>Characters</legend>
     <label style="width:100%"><input type="checkbox" id="duo"> Duo mode (with a friend)</label>
     <div id="quien" style="display:none;gap:8px;flex-wrap:wrap;align-items:center">Editing:
       <button id="p0" class="on">Me</button><button id="p1">Friend</button></div>
@@ -65,11 +68,11 @@ input[type=text],fieldset,#view{border-radius:0}
     <input type="text" id="hex" value="#ff8c00" size="8" maxlength="7">
     <span id="swatches"></span>
     <label><input type="checkbox" id="degr"> Gradient</label>
-    <label><input type="checkbox" id="sombra" checked> Shadow</label>
+    <label class="only3d"><input type="checkbox" id="sombra" checked> Shadow</label>
     <label><input type="checkbox" id="transp"> Transparent</label>
   </fieldset>
-  <fieldset><legend>Pose</legend><div id="poses" style="display:flex;flex-wrap:wrap;gap:8px"></div></fieldset>
-  <fieldset><legend>Settings</legend>
+  <fieldset class="only3d"><legend>Pose</legend><div id="poses" style="display:flex;flex-wrap:wrap;gap:8px"></div></fieldset>
+  <fieldset class="only3d"><legend>Settings</legend>
     <label style="display:flex;width:100%;gap:8px">Rotate <input type="range" id="giro" min="-180" max="180" value="18"></label>
     <label style="display:flex;width:100%;gap:8px">Head <input type="range" id="cabeza" min="9" max="18" step="0.5" value="16"></label>
   </fieldset>
@@ -224,6 +227,37 @@ function initGL(){
 }
 const loc=n=>U[n]??=gl.getUniformLocation(prog,n);
 
+/* ---------- 2D icon: flat pixel style with black outline, one character ---------- */
+let mode="3d";
+function drawIcon(x,size){
+  const skin=chars[0].img, s=skin.width/64, aw=chars[0].slim?3:4;
+  const U=size/16.8, O=.32, left=(size-11*U)/2, top=(size-12.3*U)/2;
+  // part: position and size in head pixels, grid of cells, and texture slices [base, overlay, cell x, cell w]
+  function part(px,py,w,h,cols,rows,slices,shade,outline=w){
+    const t=document.createElement("canvas"); t.width=cols; t.height=rows;
+    const c=t.getContext("2d"); c.imageSmoothingEnabled=false;
+    for(const [base,over,cx,cw] of slices) for(const [u,v,sw,sh] of [base,over])
+      c.drawImage(skin,u*s,v*s,sw*s,sh*s,cx,0,cw,rows);
+    if(shade){c.globalCompositeOperation="source-atop";c.fillStyle=`rgba(0,0,0,${shade})`;c.fillRect(0,0,cols,rows)}
+    x.fillStyle="#000";
+    if(outline) x.fillRect(left+(px-O)*U,top+(py-O)*U,(outline+2*O)*U,(h+2*O)*U);
+    x.drawImage(t,left+px*U,top+py*U,w*U,h*U);
+  }
+  x.imageSmoothingEnabled=false;
+  // legs
+  part(2.7,10.3,3.3,2,4,4,[[[4,20,4,12],[4,36,4,12],0,4]]);
+  part(6.3,10.3,2.5,2,4,4,[[[20,52,4,12],[4,52,4,12],0,4]]);
+  // arms
+  part(.8,7.9,3.2,2.2,6,4,[[[40,20,4,12],[40,36,4,12],0,3],[[44,20,aw,12],[44,36,aw,12],3,3]]);
+  part(9,8.2,1.3,1.8,2,4,[[[36,52,aw,12],[52,52,aw,12],0,2]],.2);
+  // body
+  part(4.4,8.4,4.3,1.7,6,4,[[[20,20,8,12],[20,36,8,12],0,6]]);
+  // head: side and front
+  part(0,0,3,8,8,8,[[[0,8,8,8],[32,8,8,8],0,8]],.25,11); // one outline for the whole head
+  part(3,0,8,8,8,8,[[[8,8,8,8],[40,8,8,8],0,8]],0,0);
+  x.imageSmoothingEnabled=true;
+}
+
 function draw(canvas){
   if(!tex) return;
   const size=canvas.width, big=size*2, boxes=scene(), k=camera(boxes);
@@ -250,6 +284,7 @@ function draw(canvas){
       x.fillStyle=g; x.fillRect(0,0,size,size);
     }
   }
+  if(mode==="2d") return drawIcon(x,size);
   if($("sombra").checked) for(const who of active()){
     const P=POSES[chars[who].pose]; if(P.bust) continue;
     const floor=P.sit?-.3:-.15, x0=xpos(who);
@@ -338,6 +373,14 @@ for(const name in POSES){
   b.onclick=()=>{chars[cur].pose=name;sync();redraw()};
   $("poses").append(b);
 }
+function setMode(m){
+  mode=m; cur=0; $("nick").value=""; msg("");
+  $("m3d").className=m==="3d"?"on":""; $("m2d").className=m==="2d"?"on":"";
+  for(const el of document.querySelectorAll(".only3d")) el.style.display=m==="3d"?"":"none";
+  sync(); redraw();
+}
+$("m3d").onclick=()=>setMode("3d");
+$("m2d").onclick=()=>{$("degr").checked=true;setMode("2d")};
 function sync(){
   [...$("poses").children].forEach(b=>b.className=b.textContent===chars[cur].pose?"on":"");
   $("cabeza").value=chars[cur].head;
