@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skin a PFP</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1b1b1f;color:#eee;font:15px system-ui,sans-serif}
+main{max-width:940px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:1fr 1fr;align-items:start}
+h1{grid-column:1/-1;margin:0;font-size:22px}
+#view{width:100%;aspect-ratio:1;border-radius:14px;display:block;background:#333}
+#view.circulo{border-radius:50%}
+.panel{display:grid;gap:14px}
+fieldset{border:1px solid #38383f;border-radius:10px;padding:10px;margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+legend{padding:0 6px;color:#aaa}
+input[type=text]{background:#111;color:#eee;border:1px solid #444;border-radius:8px;padding:8px;min-width:0}
+input[type=range]{flex:1}
+button{background:#2b2b31;color:#eee;border:1px solid #444;border-radius:8px;padding:8px 12px;cursor:pointer}
+button.on{background:#ff8c00;border-color:#ff8c00;color:#111}
+.sw{width:32px;height:32px;padding:0;border-radius:50%}
+#bajar{background:#ff8c00;color:#111;font-weight:700;font-size:17px;padding:12px}
+#msg{width:100%;margin:0;color:#ffb45c;min-height:1.2em}
+small{color:#888}
+@media(max-width:700px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Skin a PFP</h1>
+<div class="panel">
+  <canvas id="view" width="720" height="720"></canvas>
+  <label><input type="checkbox" id="circ"> Ver en círculo (como Discord)</label>
+  <button id="bajar">Descargar PNG (1200×1200)</button>
+</div>
+<div class="panel">
+  <fieldset><legend>Personajes</legend>
+    <label style="width:100%"><input type="checkbox" id="duo"> Modo dúo (con un amigo)</label>
+    <div id="quien" style="display:none;gap:8px;flex-wrap:wrap;align-items:center">Editando:
+      <button id="p0" class="on">Yo</button><button id="p1">Amigo</button></div>
+    <label id="sepbox" style="display:none;width:100%;gap:8px">Separación <input type="range" id="sep" min="-4" max="10" step="0.5" value="3"></label>
+    <small>La skin, la pose y la cabeza se cambian para el personaje que estés editando.</small>
+  </fieldset>
+  <fieldset><legend>Skin</legend>
+    <input type="text" id="nick" placeholder="Nickname premium" maxlength="16" style="flex:1 1 160px">
+    <button id="buscar">Buscar</button>
+    <input type="file" id="file" accept="image/png">
+    <small>O arrastra tu PNG a la página.</small>
+    <p id="msg"></p>
+  </fieldset>
+  <fieldset><legend>Fondo</legend>
+    <input type="color" id="color" value="#ff8c00">
+    <input type="text" id="hex" value="#ff8c00" size="8" maxlength="7">
+    <span id="swatches"></span>
+    <label><input type="checkbox" id="degr"> Degradado</label>
+    <label><input type="checkbox" id="sombra" checked> Sombra</label>
+    <label><input type="checkbox" id="transp"> Transparente</label>
+  </fieldset>
+  <fieldset><legend>Pose</legend><div id="poses" style="display:flex;flex-wrap:wrap;gap:8px"></div></fieldset>
+  <fieldset><legend>Ajustes</legend>
+    <label style="display:flex;width:100%;gap:8px">Giro <input type="range" id="giro" min="-180" max="180" value="18"></label>
+    <label style="display:flex;width:100%;gap:8px">Cabeza <input type="range" id="cabeza" min="9" max="18" step="0.5" value="16"></label>
+  </fieldset>
+  <small>La imagen se genera en tu navegador. Al buscar un nickname, se consulta a PlayerDB, Crafthead, mc-heads o Minotar. No está afiliado a Mojang ni a Microsoft.</small>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const DEF="data:image/png;base64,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";
+
+/* ---------- matemáticas ---------- */
+const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const norm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const mul=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
+const ap=(M,v)=>M.map(r=>dot(r,v));
+function rot(yaw=0,pitch=0,roll=0){
+  const [a,b,c]=[yaw,pitch,roll].map(v=>v*Math.PI/180),C=Math.cos,S=Math.sin;
+  return mul(mul([[C(a),0,S(a)],[0,1,0],[-S(a),0,C(a)]],[[1,0,0],[0,C(b),-S(b)],[0,S(b),C(b)]]),[[C(c),-S(c),0],[S(c),C(c),0],[0,0,1]]);
+}
+
+/* ---------- poses: [giro, adelante/atrás, lado] en grados ---------- */
+const POSES={
+  "Clásica":{ra:[0,0,-10],la:[0,0,10],head:[-4,0,-4]},
+  "Saludo":{ra:[0,0,-128],la:[0,0,10],head:[0,0,8]},
+  "Caminando":{ra:[0,-35,-6],la:[0,35,6],rl:[0,32,0],ll:[0,-32,0]},
+  "Victoria":{ra:[0,0,-128],la:[0,0,128],rl:[0,0,-8],ll:[0,0,8],head:[0,-10,0]},
+  "Señalando":{ra:[0,-15,-100],la:[0,0,18],head:[-14,0,-5]},
+  "Pelea":{ra:[0,-55,-55],la:[0,-40,55],rl:[0,15,-12],ll:[0,-15,12],head:[0,8,0]},
+  "Sentado":{ra:[0,-25,-12],la:[0,-25,12],rl:[0,-90,-7],ll:[0,-90,7],head:[0,0,6],sit:true},
+  "Solo cabeza":{head:[-8,0,-5],bust:true}
+};
+const chars=[0,1].map(()=>({pose:"Clásica",head:16,slim:false,img:null}));
+let cur=0, tex=null;
+const active=()=>$("duo").checked?[0,1]:[0];
+
+/* ---------- escena ---------- */
+// el amigo hace la pose en espejo, para que sus brazos no queden tapados
+function mirror(P){
+  const m=a=>a&&[-a[0],a[1],-a[2]];
+  return {...P,ra:m(P.la),la:m(P.ra),rl:m(P.ll),ll:m(P.rl),head:m(P.head)};
+}
+function figure(ch,flip){
+  const P=flip?mirror(POSES[ch.pose]):POSES[ch.pose], boxes=[], dy=P.sit?-5:0, head=ch.head, slim=ch.slim;
+  function part(center,size,uv,ov,dims,R,infl){
+    const h=size.map(v=>v/2), c=[center[0],center[1]+dy,center[2]];
+    boxes.push({c,h,R,uv,dims},{c,h:h.map(v=>v+infl),R,uv:ov,dims});
+  }
+  function limb(pivot,off,size,uv,ov,dims,ang){
+    const R=rot(...(ang||[0,0,0]));
+    part(add(pivot,ap(R,off)),size,uv,ov,dims,R,.18);
+  }
+  if(!P.bust){
+    limb([-2.05,7,0],[0,-3.5,0],[3.9,7,4],[0,16],[0,32],[4,12,4],P.rl);
+    limb([2.05,7,0],[0,-3.5,0],[3.9,7,4],[16,48],[0,48],[4,12,4],P.ll);
+    part([0,11.5,0],[8,9,4.4],[16,16],[16,32],[8,12,4],rot(),.25);
+    const w=slim?3:4, aw=w*.8, x=4.1+aw/2;
+    limb([-x,15.2,0],[0,-3.7,0],[aw,9,3.6],[40,16],[40,32],[w,12,4],P.ra);
+    limb([x,15.2,0],[0,-3.7,0],[aw,9,3.6],[32,48],[48,48],[w,12,4],P.la);
+  }
+  part([0,16.2+head/2,.2],[head,head,head*.94],[0,0],[32,0],[8,8,8],rot(...P.head||[0,0,0]),head*.05);
+  return boxes;
+}
+function xpos(who){
+  if(!$("duo").checked) return 0;
+  const d=(chars[0].head+chars[1].head)/2+ +$("sep").value;
+  return (who?1:-1)*d/2;
+}
+function scene(){
+  return active().flatMap(who=>{
+    const T=rot($("duo").checked?(who?-10:10):0), x=xpos(who);
+    return figure(chars[who],who===1).map(b=>({c:add(ap(T,b.c),[x,0,0]),h:b.h,R:mul(T,b.R),uv:[b.uv[0]+64*who,b.uv[1]],dims:b.dims}));
+  });
+}
+function camera(boxes){
+  const R=rot(+$("giro").value,-7,0), f=norm(ap(R,[0,0,-1])), r=norm(cross(f,[0,1,0])), u=cross(r,f);
+  const pts=[];
+  for(const b of boxes) for(let i=0;i<8;i++)
+    pts.push(add(b.c,ap(b.R,b.h.map((v,k)=>(i>>k&1)?v:-v))));
+  const xs=pts.map(p=>dot(p,r)), ys=pts.map(p=>dot(p,u));
+  const cx=(Math.min(...xs)+Math.max(...xs))/2, cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const mid=[0,1,2].map(k=>(Math.min(...pts.map(p=>p[k]))+Math.max(...pts.map(p=>p[k])))/2);
+  const target=add(mid,r.map((v,k)=>v*(cx-dot(mid,r))+u[k]*(cy-dot(mid,u))));
+  const rad=Math.max(...xs.map((x,i)=>Math.hypot(x-cx,ys[i]-cy)));
+  return {f,r,u,target,cam:sub(target,f.map(v=>v*150)),span:rad*2/.93};
+}
+
+/* ---------- render (WebGL2) ---------- */
+const glc=document.createElement("canvas");
+const gl=glc.getContext("webgl2",{preserveDrawingBuffer:true,premultipliedAlpha:false,antialias:false});
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const FS=`#version 300 es
+precision highp float; precision highp int;
+#define MAXB 24
+uniform int n; uniform vec3 C[MAXB],H[MAXB],D[MAXB]; uniform vec2 UV[MAXB]; uniform mat3 R[MAXB];
+uniform vec3 cam,tg,fr,fu; uniform float span,size,scale; uniform sampler2D skin;
+out vec4 o;
+float trace(vec3 ro,vec3 rd,out vec3 col,out vec3 nor){
+  float T=1e9;
+  for(int i=0;i<n;i++){
+    vec3 h=H[i], p0=(ro-C[i])*R[i], dv=rd*R[i];
+    dv=mix(dv,vec3(1e-6),lessThan(abs(dv),vec3(1e-6)));
+    vec3 a=(-h-p0)/dv, b=(h-p0)/dv, lo=min(a,b), hi=max(a,b);
+    float tn=max(lo.x,max(lo.y,lo.z)), tf=min(hi.x,min(hi.y,hi.z));
+    if(tf<=max(tn,0.)) continue;
+    for(int s=0;s<2;s++){
+      float t=s==0?tn:tf; if(t<=.001||t>=T) continue;
+      vec3 v=s==0?lo:hi;
+      int ax = s==0 ? (v.x>=v.y&&v.x>=v.z?0:(v.y>=v.z?1:2)) : (v.x<=v.y&&v.x<=v.z?0:(v.y<=v.z?1:2));
+      vec3 p=p0+dv*t; float sg=sign(p[ax]);
+      vec3 q=clamp(p/h*.5+.5,0.,.9999), m=.9999-q;
+      float w=D[i].x, hh=D[i].y, d=D[i].z; vec2 t2;
+      if(ax==2) t2 = sg>0. ? vec2(d+q.x*w, d+m.y*hh) : vec2(2.*d+w+m.x*w, d+m.y*hh);
+      else if(ax==0) t2 = sg<0. ? vec2(q.z*d, d+m.y*hh) : vec2(d+w+m.z*d, d+m.y*hh);
+      else t2 = vec2((sg>0.?d:d+w)+floor(q.x*w)+.5, q.z*d);
+      vec4 c=texelFetch(skin,ivec2((UV[i]+t2)*scale),0);
+      if(c.a<.1) continue;
+      float bev=.55;
+      vec3 nl=p-clamp(p,-(h-bev),h-bev), flatn=vec3(0); flatn[ax]=sg;
+      nl = length(nl)>1e-5 ? normalize(nl) : flatn;
+      nl=normalize(mix(nl,flatn,.4)); if(s==1) nl=-nl;
+      T=t; col=c.rgb; nor=R[i]*nl;
+    }
+  }
+  return T;
+}
+void main(){
+  vec2 g=(gl_FragCoord.xy/size-.5)*span;
+  vec3 rd=normalize(tg+g.x*fr+g.y*fu-cam), col, nor, c2, n2;
+  float t=trace(cam,rd,col,nor);
+  if(t>1e8){o=vec4(0);return;}
+  vec3 L=normalize(vec3(-.45,.65,.62)), pos=cam+rd*t;
+  bool sh=trace(pos+(nor+L)*.06,L,c2,n2)<1e8;
+  float dif=max(dot(nor,L),0.)*(sh?.25:1.), amb=.56+.14*nor.y;
+  float sp=pow(max(dot(nor,normalize(L-rd)),0.),45.)*(sh?0.:.28);
+  float rim=pow(clamp(1.+dot(nor,rd),0.,1.),3.)*clamp(nor.x+.3,0.,1.)*.4;
+  o=vec4(col*(amb+.68*dif)+sp+rim*vec3(1.,.75,.45),1);
+}`;
+let prog,U={};
+function initGL(){
+  prog=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){
+    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(s);
+    gl.attachShader(prog,s);
+  }
+  gl.linkProgram(prog);gl.useProgram(prog);
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+}
+const loc=n=>U[n]??=gl.getUniformLocation(prog,n);
+
+function draw(canvas){
+  if(!tex) return;
+  const size=canvas.width, big=size*2, boxes=scene(), k=camera(boxes);
+  glc.width=glc.height=big; gl.viewport(0,0,big,big);
+  gl.uniform1i(loc("n"),boxes.length);
+  boxes.forEach((b,i)=>{
+    gl.uniform3fv(loc(`C[${i}]`),b.c); gl.uniform3fv(loc(`H[${i}]`),b.h);
+    gl.uniform3fv(loc(`D[${i}]`),b.dims); gl.uniform2fv(loc(`UV[${i}]`),b.uv);
+    gl.uniformMatrix3fv(loc(`R[${i}]`),false,[0,1,2].flatMap(j=>[b.R[0][j],b.R[1][j],b.R[2][j]]));
+  });
+  gl.uniform3fv(loc("cam"),k.cam); gl.uniform3fv(loc("tg"),k.target);
+  gl.uniform3fv(loc("fr"),k.r); gl.uniform3fv(loc("fu"),k.u);
+  gl.uniform1f(loc("span"),k.span); gl.uniform1f(loc("size"),big);
+  gl.uniform1f(loc("scale"),tex.width/128);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  const x=canvas.getContext("2d"), col=$("color").value;
+  x.clearRect(0,0,size,size);
+  if(!$("transp").checked){
+    x.fillStyle=col; x.fillRect(0,0,size,size);
+    if($("degr").checked){
+      const g=x.createRadialGradient(size/2,size*.42,0,size/2,size*.42,size*.75);
+      g.addColorStop(0,"rgba(255,255,255,.22)");g.addColorStop(.5,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.38)");
+      x.fillStyle=g; x.fillRect(0,0,size,size);
+    }
+  }
+  if($("sombra").checked) for(const who of active()){
+    const P=POSES[chars[who].pose]; if(P.bust) continue;
+    const floor=P.sit?-.3:-.15, x0=xpos(who);
+    x.save(); x.filter=`blur(${size*.012}px)`; x.fillStyle="rgba(0,0,0,.3)"; x.beginPath();
+    for(let i=0;i<60;i++){
+      const a=i/60*Math.PI*2, v=sub([x0+7*Math.cos(a),floor,5*Math.sin(a)],k.cam);
+      const t=dot(sub(k.target,k.cam),k.f)/dot(v,k.f), q=sub(add(k.cam,v.map(n=>n*t)),k.target);
+      x.lineTo((dot(q,k.r)/k.span+.5)*size,(.5-dot(q,k.u)/k.span)*size);
+    }
+    x.fill(); x.restore();
+  }
+  x.imageSmoothingQuality="high";
+  x.drawImage(glc,0,0,size,size);
+}
+let pending=false;
+const redraw=()=>{ if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;draw($("view"))})} };
+
+/* ---------- skin ---------- */
+function setSkin(img,who){
+  const W=img.width,H=img.height;
+  if(W%64 || (H!==W && H!==W/2)) throw "Ese PNG no es una skin (debe ser 64×64 o 64×32).";
+  const c=document.createElement("canvas");c.width=c.height=W;
+  const x=c.getContext("2d",{willReadFrequently:true}), s=W/64;
+  x.drawImage(img,0,0);
+  if(H===W/2){ // formato antiguo: crear brazo y pierna izquierdos en espejo
+    const hat=x.getImageData(32*s,0,32*s,16*s).data;
+    if(hat.every((v,i)=>i%4!==3||v===255)) x.clearRect(32*s,0,32*s,16*s);
+    for(const [sx,sy,dx,dy] of [[0,16,16,48],[40,16,32,48]])
+      for(const [ox,oy,w,h,tx] of [[4,0,4,4,4],[8,0,4,4,8],[0,4,4,12,8],[4,4,4,12,4],[8,4,4,12,0],[12,4,4,12,12]]){
+        x.save();x.translate((dx+tx+w)*s,(dy+oy)*s);x.scale(-1,1);
+        x.drawImage(img,(sx+ox)*s,(sy+oy)*s,w*s,h*s,0,0,w*s,h*s);x.restore();
+      }
+  }
+  chars[who].slim = H===W && x.getImageData(54*s,20*s,1,1).data[3]===0;
+  chars[who].img=c;
+  upload();
+}
+// las dos skins van en una sola textura, una al lado de la otra
+function upload(){
+  const list=chars.map(c=>c.img||chars[0].img); if(!list[0]) return;
+  const W=Math.max(...list.map(i=>i.width));
+  tex=document.createElement("canvas"); tex.width=W*2; tex.height=W;
+  const x=tex.getContext("2d"); x.imageSmoothingEnabled=false;
+  list.forEach((img,i)=>x.drawImage(img,i*W,0,W,W));
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tex);
+  redraw();
+}
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=no;i.src=src});
+const msg=t=>$("msg").textContent=t;
+
+const request=[0,0];
+async function byNick(){
+  const nick=$("nick").value.trim(), who=cur, mine=++request[who];
+  if(!/^\w{1,16}$/.test(nick)) return msg("Nickname no válido.");
+  msg("Buscando…");
+  try{
+    const j=await (await fetch("https://playerdb.co/api/player/minecraft/"+nick)).json();
+    if(mine!==request[who]) return;
+    if(j.code==="minecraft.invalid_username"||(j.success===false&&/find|invalid/i.test(j.message))) return msg("No existe una cuenta premium con ese nombre.");
+  }catch(e){ /* si PlayerDB falla, se intenta igual con los otros */ }
+  for(const url of ["https://crafthead.net/skin/","https://mc-heads.net/skin/","https://minotar.net/skin/"]){
+    try{
+      const img=await loadImg(url+nick);
+      if(mine!==request[who]) return;
+      setSkin(img,who); return msg("Skin de "+nick+" cargada.");
+    }catch(e){}
+  }
+  msg("No se pudo traer la skin. Sube el PNG a mano.");
+}
+async function byFile(file){
+  if(!file) return;
+  const who=cur; request[who]++;
+  const url=URL.createObjectURL(file);
+  try{ setSkin(await loadImg(url),who); msg("Skin cargada."); }
+  catch(e){ msg(typeof e==="string"?e:"No se pudo leer la imagen."); }
+  URL.revokeObjectURL(url);
+}
+
+/* ---------- interfaz ---------- */
+function setColor(c){$("color").value=c;$("hex").value=c;redraw()}
+for(const c of ["#ff8c00","#e53935","#43a047","#1e88e5","#8e24aa","#111111","#ffffff"]){
+  const b=document.createElement("button");b.className="sw";b.style.background=c;b.title=c;b.onclick=()=>setColor(c);$("swatches").append(b," ");
+}
+for(const name in POSES){
+  const b=document.createElement("button");b.textContent=name;
+  b.onclick=()=>{chars[cur].pose=name;sync();redraw()};
+  $("poses").append(b);
+}
+function sync(){
+  [...$("poses").children].forEach(b=>b.className=b.textContent===chars[cur].pose?"on":"");
+  $("cabeza").value=chars[cur].head;
+  $("p0").className=cur===0?"on":""; $("p1").className=cur===1?"on":"";
+}
+for(const i of [0,1]) $("p"+i).onclick=()=>{cur=i;$("nick").value="";$("file").value="";msg("");sync()};
+$("duo").onchange=e=>{
+  const on=e.target.checked; cur=on?1:0;
+  $("quien").style.display=$("sepbox").style.display=on?"flex":"none";
+  $("giro").value=on?0:18; sync(); redraw();
+};
+sync();
+$("color").oninput=e=>setColor(e.target.value);
+$("hex").oninput=e=>{let v=e.target.value.trim();if(v[0]!=="#")v="#"+v;if(/^#[0-9a-f]{6}$/i.test(v)){$("color").value=v;redraw()}};
+for(const id of ["giro","sep","degr","sombra","transp"]) $(id).oninput=redraw;
+$("cabeza").oninput=e=>{chars[cur].head=+e.target.value;redraw()};
+$("circ").onchange=e=>$("view").classList.toggle("circulo",e.target.checked);
+$("buscar").onclick=byNick;
+$("nick").onkeydown=e=>{if(e.key==="Enter")byNick()};
+$("file").onchange=e=>byFile(e.target.files[0]);
+addEventListener("dragover",e=>e.preventDefault());
+addEventListener("drop",e=>{e.preventDefault();byFile(e.dataTransfer.files[0])});
+$("bajar").onclick=()=>{
+  const c=document.createElement("canvas");c.width=c.height=1200;draw(c);
+  c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="pfp.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+};
+if(gl){ initGL(); loadImg(DEF).then(i=>{setSkin(i,0);setSkin(i,1)}); }
+else msg("Tu navegador no soporta WebGL2.");
+</script>
+</body>
+</html>
