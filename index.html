@@ -1,14 +1,19 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Skin a PFP</title>
+<title>Skin to PFP</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
+/* "Minecraft": MIT package @south-paw/typeface-minecraft. Falls back to Pixelify Sans */
+@font-face{font-family:"Minecraft";font-display:swap;
+  src:url("https://cdn.jsdelivr.net/npm/@south-paw/typeface-minecraft/files/minecraft.woff2") format("woff2"),
+      url("https://cdn.jsdelivr.net/npm/@south-paw/typeface-minecraft/files/minecraft.woff") format("woff")}
 *{box-sizing:border-box}
-body{margin:0;background:#1b1b1f;color:#eee;font:15px system-ui,sans-serif}
+body{margin:0;background:#1b1b1f;color:#eee;font:16px "Minecraft","Pixelify Sans",monospace;text-shadow:2px 2px 0 #0008}
 main{max-width:940px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:1fr 1fr;align-items:start}
-h1{grid-column:1/-1;margin:0;font-size:22px}
+h1{grid-column:1/-1;margin:0;font-size:34px;color:#ffb000;text-shadow:3px 3px 0 #4a2500;text-align:center}
 #view{width:100%;aspect-ratio:1;border-radius:14px;display:block;background:#333}
 #view.circulo{border-radius:50%}
 .panel{display:grid;gap:14px}
@@ -23,52 +28,58 @@ button.on{background:#ff8c00;border-color:#ff8c00;color:#111}
 #msg{width:100%;margin:0;color:#ffb45c;min-height:1.2em}
 small{color:#888}
 @media(max-width:700px){main{grid-template-columns:1fr}}
+button,input,select{font-family:inherit;font-size:inherit}
+button{background:#6f6f6f;color:#fff;border:2px solid #000;border-radius:0;box-shadow:inset 2px 2px 0 #aaa,inset -2px -3px 0 #444;text-shadow:2px 2px 0 #0008}
+button:hover{background:#7b84b8}
+button.on,#bajar{background:#ff8c00;color:#fff;box-shadow:inset 2px 2px 0 #ffc266,inset -2px -3px 0 #a85500}
+input[type=text],fieldset,#view{border-radius:0}
+.sw{border-radius:0;box-shadow:none}
+#view.circulo{border-radius:50%}
 </style>
 </head>
 <body>
 <main>
-<h1>Skin a PFP</h1>
+<h1>Skin to PFP</h1>
 <div class="panel">
   <canvas id="view" width="720" height="720"></canvas>
-  <label><input type="checkbox" id="circ"> Ver en círculo (como Discord)</label>
-  <button id="bajar">Descargar PNG (1200×1200)</button>
+  <label><input type="checkbox" id="circ"> Circle preview (like Discord)</label>
+  <button id="bajar">Download PNG (1200×1200)</button>
 </div>
 <div class="panel">
-  <fieldset><legend>Personajes</legend>
-    <label style="width:100%"><input type="checkbox" id="duo"> Modo dúo (con un amigo)</label>
-    <div id="quien" style="display:none;gap:8px;flex-wrap:wrap;align-items:center">Editando:
-      <button id="p0" class="on">Yo</button><button id="p1">Amigo</button></div>
-    <label id="sepbox" style="display:none;width:100%;gap:8px">Separación <input type="range" id="sep" min="-4" max="10" step="0.5" value="3"></label>
-    <small>La skin, la pose y la cabeza se cambian para el personaje que estés editando.</small>
+  <fieldset><legend>Characters</legend>
+    <label style="width:100%"><input type="checkbox" id="duo"> Duo mode (with a friend)</label>
+    <div id="quien" style="display:none;gap:8px;flex-wrap:wrap;align-items:center">Editing:
+      <button id="p0" class="on">Me</button><button id="p1">Friend</button></div>
+    <label id="sepbox" style="display:none;width:100%;gap:8px">Spacing <input type="range" id="sep" min="-4" max="10" step="0.5" value="3"></label>
+    <small>Skin, pose and head size apply to the character you are editing.</small>
   </fieldset>
   <fieldset><legend>Skin</legend>
-    <input type="text" id="nick" placeholder="Nickname premium" maxlength="16" style="flex:1 1 160px">
-    <button id="buscar">Buscar</button>
+    <input type="text" id="nick" placeholder="Premium username" maxlength="16" style="flex:1 1 160px">
+    <button id="buscar">Search</button>
     <input type="file" id="file" accept="image/png">
-    <small>O arrastra tu PNG a la página.</small>
+    <small>Or drag your PNG onto the page.</small>
     <p id="msg"></p>
   </fieldset>
-  <fieldset><legend>Fondo</legend>
+  <fieldset><legend>Background</legend>
     <input type="color" id="color" value="#ff8c00">
     <input type="text" id="hex" value="#ff8c00" size="8" maxlength="7">
     <span id="swatches"></span>
-    <label><input type="checkbox" id="degr"> Degradado</label>
-    <label><input type="checkbox" id="sombra" checked> Sombra</label>
-    <label><input type="checkbox" id="transp"> Transparente</label>
+    <label><input type="checkbox" id="degr"> Gradient</label>
+    <label><input type="checkbox" id="sombra" checked> Shadow</label>
+    <label><input type="checkbox" id="transp"> Transparent</label>
   </fieldset>
   <fieldset><legend>Pose</legend><div id="poses" style="display:flex;flex-wrap:wrap;gap:8px"></div></fieldset>
-  <fieldset><legend>Ajustes</legend>
-    <label style="display:flex;width:100%;gap:8px">Giro <input type="range" id="giro" min="-180" max="180" value="18"></label>
-    <label style="display:flex;width:100%;gap:8px">Cabeza <input type="range" id="cabeza" min="9" max="18" step="0.5" value="16"></label>
+  <fieldset><legend>Settings</legend>
+    <label style="display:flex;width:100%;gap:8px">Rotate <input type="range" id="giro" min="-180" max="180" value="18"></label>
+    <label style="display:flex;width:100%;gap:8px">Head <input type="range" id="cabeza" min="9" max="18" step="0.5" value="16"></label>
   </fieldset>
-  <small>La imagen se genera en tu navegador. Al buscar un nickname, se consulta a PlayerDB, Crafthead, mc-heads o Minotar. No está afiliado a Mojang ni a Microsoft.</small>
+  <small>The image is made in your browser. Default skins and username search use PlayerDB, Crafthead, mc-heads or Minotar. Not affiliated with Mojang or Microsoft.</small>
 </div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const DEF="data:image/png;base64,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";
 
-/* ---------- matemáticas ---------- */
+/* ---------- math ---------- */
 const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const norm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)};
@@ -80,23 +91,23 @@ function rot(yaw=0,pitch=0,roll=0){
   return mul(mul([[C(a),0,S(a)],[0,1,0],[-S(a),0,C(a)]],[[1,0,0],[0,C(b),-S(b)],[0,S(b),C(b)]]),[[C(c),-S(c),0],[S(c),C(c),0],[0,0,1]]);
 }
 
-/* ---------- poses: [giro, adelante/atrás, lado] en grados ---------- */
+/* ---------- poses: [yaw, pitch, roll] in degrees ---------- */
 const POSES={
-  "Clásica":{ra:[0,0,-10],la:[0,0,10],head:[-4,0,-4]},
-  "Saludo":{ra:[0,0,-128],la:[0,0,10],head:[0,0,8]},
-  "Caminando":{ra:[0,-35,-6],la:[0,35,6],rl:[0,32,0],ll:[0,-32,0]},
-  "Victoria":{ra:[0,0,-128],la:[0,0,128],rl:[0,0,-8],ll:[0,0,8],head:[0,-10,0]},
-  "Señalando":{ra:[0,-15,-100],la:[0,0,18],head:[-14,0,-5]},
-  "Pelea":{ra:[0,-55,-55],la:[0,-40,55],rl:[0,15,-12],ll:[0,-15,12],head:[0,8,0]},
-  "Sentado":{ra:[0,-25,-12],la:[0,-25,12],rl:[0,-90,-7],ll:[0,-90,7],head:[0,0,6],sit:true},
-  "Solo cabeza":{head:[-8,0,-5],bust:true}
+  "Classic":{ra:[0,0,-10],la:[0,0,10],head:[-4,0,-4]},
+  "Wave":{ra:[0,0,-128],la:[0,0,10],head:[0,0,8]},
+  "Walking":{ra:[0,-35,-6],la:[0,35,6],rl:[0,32,0],ll:[0,-32,0]},
+  "Victory":{ra:[0,0,-128],la:[0,0,128],rl:[0,0,-8],ll:[0,0,8],head:[0,-10,0]},
+  "Pointing":{ra:[0,-15,-100],la:[0,0,18],head:[-14,0,-5]},
+  "Fight":{ra:[0,-55,-55],la:[0,-40,55],rl:[0,15,-12],ll:[0,-15,12],head:[0,8,0]},
+  "Sitting":{ra:[0,-25,-12],la:[0,-25,12],rl:[0,-90,-7],ll:[0,-90,7],head:[0,0,6],sit:true},
+  "Head only":{head:[-8,0,-5],bust:true}
 };
-const chars=[0,1].map(()=>({pose:"Clásica",head:16,slim:false,img:null}));
+const chars=[0,1].map(()=>({pose:"Classic",head:16,slim:false,img:null}));
 let cur=0, tex=null;
 const active=()=>$("duo").checked?[0,1]:[0];
 
-/* ---------- escena ---------- */
-// el amigo hace la pose en espejo, para que sus brazos no queden tapados
+/* ---------- scene ---------- */
+// the friend mirrors the pose so the arms stay visible
 function mirror(P){
   const m=a=>a&&[-a[0],a[1],-a[2]];
   return {...P,ra:m(P.la),la:m(P.ra),rl:m(P.ll),ll:m(P.rl),head:m(P.head)};
@@ -259,11 +270,11 @@ const redraw=()=>{ if(!pending){pending=true;requestAnimationFrame(()=>{pending=
 /* ---------- skin ---------- */
 function setSkin(img,who){
   const W=img.width,H=img.height;
-  if(W%64 || (H!==W && H!==W/2)) throw "Ese PNG no es una skin (debe ser 64×64 o 64×32).";
+  if(W%64 || (H!==W && H!==W/2)) throw "That PNG is not a skin (it must be 64×64 or 64×32).";
   const c=document.createElement("canvas");c.width=c.height=W;
   const x=c.getContext("2d",{willReadFrequently:true}), s=W/64;
   x.drawImage(img,0,0);
-  if(H===W/2){ // formato antiguo: crear brazo y pierna izquierdos en espejo
+  if(H===W/2){ // legacy format: mirror to create the left arm and leg
     const hat=x.getImageData(32*s,0,32*s,16*s).data;
     if(hat.every((v,i)=>i%4!==3||v===255)) x.clearRect(32*s,0,32*s,16*s);
     for(const [sx,sy,dx,dy] of [[0,16,16,48],[40,16,32,48]])
@@ -276,7 +287,7 @@ function setSkin(img,who){
   chars[who].img=c;
   upload();
 }
-// las dos skins van en una sola textura, una al lado de la otra
+// both skins share one texture, side by side
 function upload(){
   const list=chars.map(c=>c.img||chars[0].img); if(!list[0]) return;
   const W=Math.max(...list.map(i=>i.width));
@@ -292,32 +303,32 @@ const msg=t=>$("msg").textContent=t;
 const request=[0,0];
 async function byNick(){
   const nick=$("nick").value.trim(), who=cur, mine=++request[who];
-  if(!/^\w{1,16}$/.test(nick)) return msg("Nickname no válido.");
-  msg("Buscando…");
+  if(!/^\w{1,16}$/.test(nick)) return msg("Invalid username.");
+  msg("Searching…");
   try{
     const j=await (await fetch("https://playerdb.co/api/player/minecraft/"+nick)).json();
     if(mine!==request[who]) return;
-    if(j.code==="minecraft.invalid_username"||(j.success===false&&/find|invalid/i.test(j.message))) return msg("No existe una cuenta premium con ese nombre.");
-  }catch(e){ /* si PlayerDB falla, se intenta igual con los otros */ }
+    if(j.code==="minecraft.invalid_username"||(j.success===false&&/find|invalid/i.test(j.message))) return msg("No premium account with that name.");
+  }catch(e){ /* if PlayerDB fails, still try the others */ }
   for(const url of ["https://crafthead.net/skin/","https://mc-heads.net/skin/","https://minotar.net/skin/"]){
     try{
       const img=await loadImg(url+nick);
       if(mine!==request[who]) return;
-      setSkin(img,who); return msg("Skin de "+nick+" cargada.");
+      setSkin(img,who); return msg(nick+"'s skin loaded.");
     }catch(e){}
   }
-  msg("No se pudo traer la skin. Sube el PNG a mano.");
+  msg("Could not fetch the skin. Upload the PNG instead.");
 }
 async function byFile(file){
   if(!file) return;
   const who=cur; request[who]++;
   const url=URL.createObjectURL(file);
-  try{ setSkin(await loadImg(url),who); msg("Skin cargada."); }
-  catch(e){ msg(typeof e==="string"?e:"No se pudo leer la imagen."); }
+  try{ setSkin(await loadImg(url),who); msg("Skin loaded."); }
+  catch(e){ msg(typeof e==="string"?e:"Could not read the image."); }
   URL.revokeObjectURL(url);
 }
 
-/* ---------- interfaz ---------- */
+/* ---------- UI ---------- */
 function setColor(c){$("color").value=c;$("hex").value=c;redraw()}
 for(const c of ["#ff8c00","#e53935","#43a047","#1e88e5","#8e24aa","#111111","#ffffff"]){
   const b=document.createElement("button");b.className="sw";b.style.background=c;b.title=c;b.onclick=()=>setColor(c);$("swatches").append(b," ");
@@ -353,8 +364,31 @@ $("bajar").onclick=()=>{
   const c=document.createElement("canvas");c.width=c.height=1200;draw(c);
   c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="pfp.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
 };
-if(gl){ initGL(); loadImg(DEF).then(i=>{setSkin(i,0);setSkin(i,1)}); }
-else msg("Tu navegador no soporta WebGL2.");
+/* ---------- default skins: Steve (me) and Alex (friend) ---------- */
+function mannequin(){ // plain placeholder while loading, or if the skin services are down
+  const c=document.createElement("canvas");c.width=c.height=64;
+  const x=c.getContext("2d");
+  for(const [color,rects] of [["#9a9a9a",[[0,0,32,16]]],["#6f6f6f",[[16,16,24,16],[40,16,16,16],[32,48,16,16]]],["#4a4a4a",[[0,16,16,16],[16,48,16,16]]]]){
+    x.fillStyle=color; for(const r of rects) x.fillRect(...r);
+  }
+  x.fillStyle="#222"; x.fillRect(10,12,1,1); x.fillRect(13,12,1,1);
+  return c;
+}
+async function loadDefault(who,name){
+  for(const url of ["https://crafthead.net/skin/","https://mc-heads.net/skin/","https://minotar.net/skin/"]){
+    try{
+      const img=await loadImg(url+name);
+      if(!request[who]) setSkin(img,who); // never replace a skin the user already picked
+      return;
+    }catch(e){}
+  }
+}
+if(gl){
+  initGL();
+  setSkin(mannequin(),0); setSkin(mannequin(),1);
+  loadDefault(0,"MHF_Steve"); loadDefault(1,"MHF_Alex");
+}
+else msg("Your browser does not support WebGL2.");
 </script>
 </body>
 </html>
