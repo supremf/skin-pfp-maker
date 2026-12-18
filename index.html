@@ -41,14 +41,20 @@ input[type=text],fieldset,#view{border-radius:0}
 <main>
 <h1>Skin to PFP</h1>
 <nav style="grid-column:1/-1;display:flex;gap:8px;justify-content:center">
-  <button id="m3d" class="on">3D Figure</button><button id="m2d">2D Icon</button>
+  <button id="m3d" class="on">3D Figure</button><button id="m2d">2D Icon</button><button id="mgif">Mining GIF</button>
 </nav>
 <div class="panel">
   <canvas id="view" width="720" height="720"></canvas>
-  <label><input type="checkbox" id="circ"> Circle preview (like Discord)</label>
+  <label id="circlbl"><input type="checkbox" id="circ"> Circle preview (like Discord)</label>
   <button id="bajar">Download PNG (1200×1200)</button>
 </div>
 <div class="panel">
+  <fieldset class="onlygif" style="display:none"><legend>GIF</legend>
+    <label>Size <select id="gsize"><option value="16">Large 768×576</option><option value="8">Small 384×288</option></select></label>
+    <label>Sparks <input type="color" id="spark" value="#4ae0ff"></label>
+    <button id="sparkAuto">Auto from skin</button>
+    <small>Same pickaxe and ore block, 6 frames, loops forever. Use "Transparent" for a see-through GIF.</small>
+  </fieldset>
   <fieldset class="only3d"><legend>Characters</legend>
     <label style="width:100%"><input type="checkbox" id="duo"> Duo mode (with a friend)</label>
     <div id="quien" style="display:none;gap:8px;flex-wrap:wrap;align-items:center">Editing:
@@ -105,6 +111,7 @@ const POSES={
   "Sitting":{ra:[0,-25,-12],la:[0,-25,12],rl:[0,-90,-7],ll:[0,-90,7],head:[0,0,6],sit:true},
   "Head only":{head:[-8,0,-5],bust:true}
 };
+let mode="3d", userSpark=false;
 const chars=[0,1].map(()=>({pose:"Classic",head:16,slim:false,img:null}));
 let cur=0, tex=null;
 const active=()=>$("duo").checked?[0,1]:[0];
@@ -227,8 +234,157 @@ function initGL(){
 }
 const loc=n=>U[n]??=gl.getUniformLocation(prog,n);
 
+
+/* ---------- Mining GIF ---------- */
+const MINE_SHEET="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASAAAAAsCAYAAADFNmVPAAADm0lEQVR42u3dS0hUURzH8d8NFxEtykIkoYaZgrKSEplFUIl0N7YJ2rjJRUwLw6UGPRYtyqBaRi0aWhSFUEKbXDQVQiQxWUgLtcdMQ9EDIZsIJIg4LWRkooejzdw55/b9rHRGYfzf//nf87xKAAAAC9Vy5LLpvpgyrn3uRVw6wG3dF1Nmz/59Tn52ChDgePF5/nmjs5+fAgQ47OGr95Kkm5eu6NwB3yMiAIK147ghCECIhjVEIRg1hKB07dmJXxJzMLqebm+InLj+wHzITxOIgPKfxjOHxv4hE4nX//H9XPqDJGmso5VYyv2l7NraXbrds4prGVD+E+gFVP0/XQiKEMh/ClBFgr/t8Udd+/5NbV++qSH/QgOflmqkr9MrvktQhBCq4ehLY4YXPato/tNYSig+xYE9dea8acrf0HhmSj39o97vuqrMC4H8F5PQ/2o+gRzraPXG5tFlBch/NiKWJfhiVQzk/4J+jwI0T4d7D1JgQP6LoxhQMMuwDCuJvzgLhmooTD663AhcbsRhiD8FCP+ksNmMRkz8Q1uAEl2HTHt2wjT2D9Hdt7ABFxpBGIpoouuQIf4UoJ8kL5z2JpNpReL1ajly2doEuXW0zfzvcxKuF9HR5ZuIvyX5b9UQrLCzsi4Rt7oI/W9835+9FrbfIEox3bSa+IvT8L81mUyrLhFXXSIu9dkXsN0n73lnO7aYq8/cz4HS72bf1RuighqJ10v9Q6bax2ZcjH+589+6AjTS1+k1Nv39BG61FW9Bd9l4Zqr0H97s/pC4l/hbl/81tp9HmUymZ4dmqF4iNe6RoYgSf2eHYGc7tpQcwEvUBoVtiz6NOJzxd6YAbYjVlv+OBgW1ReKdxUNiLWBJ3qXHpoQt/lUpQMcGP5b0cytX1tHibdLcZYZ3tisiKXr3jXzfN6lUyum78JKnr4m/JTzbHwPJ6XJZ82wYl69FcU65Nq8Yhvg7OQlN8SH5Vc6ldwf/jjAXH9n6YPD27AQnsFHWRkw+gWQBIGuPYhS2mE8m01wZAAp8opDT8KjWv5YBAAAAACDEPN/3zZq1WzXXw8IIFQBVahUsFo0oFo3oXe9+xaKR2dcAIJBl+Ew2p+0D9yg+ABTYUYxYNKK3y9ZJys2+MfO9fnoNACq+ETGTpegACKgHlMnmFItKKhp2NeRfzBQjYgSg0j2gqRVrdX9vmzLZnBY3+0VDMACo8OM4Pj26o1WPZr7++iRF7wdAxf0Ar2/i++n47K8AAAAASUVORK5CYII=";
+let mineLayers=null, mineBlock=null, frameNo=0;
+(()=>{const i=new Image();i.onload=()=>{
+  const c=document.createElement("canvas");c.width=i.width;c.height=i.height;c.getContext("2d").drawImage(i,0,0);
+  mineLayers=c; const b=document.createElement("canvas");b.width=9;b.height=8;
+  b.getContext("2d").drawImage(c,0,36,9,8,0,0,9,8); mineBlock=b;};i.src=MINE_SHEET})();
+let tintKey="", tintCanvas=null;
+function tintedLayers(){
+  const col=$("spark").value; if(col===tintKey) return tintCanvas; tintKey=col;
+  const c=document.createElement("canvas"); c.width=mineLayers.width; c.height=mineLayers.height;
+  const x=c.getContext("2d"); x.drawImage(mineLayers,0,0);
+  const t=[1,3,5].map(i=>parseInt(col.slice(i,i+2),16));
+  for(const f of [4,5]){
+    const d=x.getImageData(f*48,0,10,14), a=d.data;
+    for(let i=0;i<a.length;i+=4){
+      if(!a[i+3]) continue;
+      const l=Math.max(0,Math.min(1,(a[i]*.3+a[i+1]*.59+a[i+2]*.11-40)/180)); // spark brightness
+      for(let k=0;k<3;k++) a[i+k]=Math.round(t[k]*(.55+.45*l)+255*.35*l*l);
+    }
+    x.putImageData(d,f*48,0);
+  }
+  return tintCanvas=c;
+}
+// most vivid colour of the skin, weighted by how much of it there is
+function autoColor(c){
+  const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data, m=new Map();
+  for(let i=0;i<d.length;i+=4){
+    if(d[i+3]<200) continue;
+    const mx=Math.max(d[i],d[i+1],d[i+2]), mn=Math.min(d[i],d[i+1],d[i+2]), sat=mx?(mx-mn)/mx:0;
+    if(mx<150||sat<.5) continue;
+    const key=(d[i]>>4)<<8|(d[i+1]>>4)<<4|(d[i+2]>>4);
+    m.set(key,(m.get(key)||0)+sat*mx/255);
+  }
+  let best=-1,bs=0; for(const [k,v] of m) if(v>bs){bs=v;best=k}
+  if(best<0) return "#4ae0ff";
+  const h=n=>(n*17).toString(16).padStart(2,"0");
+  return "#"+h(best>>8)+h(best>>4&15)+h(best&15);
+}
+const BLOCK_DY=[0,0,0,1,0,0], HEAD_DY=[0,0,0,1,0,0];
+// pickaxe arm per frame: [hand end x, length, centre y]; frame 0 hangs down
+const ARM=[null,[30,7.5,22.5],[31,9,22],[32,10.5,23],[31,9,22],[30,7.5,22.5]];
+function renderMine(f,K){
+  const sk=chars[0].img, s=sk.width/64, aw=chars[0].slim?3:4;
+  const cv=document.createElement("canvas"); cv.width=48*K; cv.height=36*K;
+  const x=cv.getContext("2d"); x.imageSmoothingEnabled=false;
+  const part=(b,o,dx,dy,dw,dh)=>{ for(const r of [b,o]) x.drawImage(sk,r[0]*s,r[1]*s,r[2]*s,r[3]*s,dx*K,dy*K,dw*K,dh*K); };
+  // legs, torso
+  part([4,20,4,12],[4,36,4,12],14,27,4,7.5);
+  part([20,52,4,12],[4,52,4,12],18,27,4,7.5);
+  part([20,20,8,12],[20,36,8,12],14,19.5,8,7.5);
+  // hanging arm (screen left)
+  part([44,20,aw,12],[44,36,aw,12],14-aw,19.5+HEAD_DY[f],aw,7.5);
+  // pickaxe arm (screen right): vertical in frame 0, horizontal otherwise
+  const A=ARM[f];
+  if(!A) part([36,52,aw,12],[52,52,aw,12],22,19.5,aw,7.5);
+  else{
+    const [xe,L,cy]=A;
+    for(const r of [[36,52],[52,52]]){
+      x.save(); x.transform(0,aw?aw*0+ (aw*K/aw):0,(L*K)/12,0,(xe-L)*K,(cy-aw/2)*K);
+      x.drawImage(sk,r[0]*s,r[1]*s,aw*s,12*s,0,0,aw,12); x.restore();
+    }
+  }
+  // head (squashes on the hit frame)
+  const hd=HEAD_DY[f];
+  // 3/4 view: side face (shaded) next to the front face
+  const hh=20-hd, sc=document.createElement("canvas"); sc.width=sc.height=8*s; 
+  const sx=sc.getContext("2d"); sx.imageSmoothingEnabled=false;
+  for(const r of [[0,8],[32,8]]) sx.drawImage(sk,r[0]*s,r[1]*s,8*s,8*s,0,0,8*s,8*s);
+  sx.globalCompositeOperation="source-atop"; sx.fillStyle="rgba(0,0,0,.28)"; sx.fillRect(0,0,8*s,8*s);
+  x.drawImage(sc,0,0,8*s,8*s,6*K,hd*K,4*K,hh*K);
+  part([8,8,8,8],[40,8,8,8],10,hd,20,hh);
+  // ore block, then pickaxe and sparks exactly as in the original GIF
+  x.drawImage(mineBlock,0,0,9,8,39*K,(27+BLOCK_DY[f])*K,9*K,8*K);
+  x.drawImage(tintedLayers(),f*48,0,48,36,0,0,48*K,36*K);
+  return cv;
+}
+function paintMine(){
+  if(mode!=="gif"||!chars[0].img||!mineLayers) return;
+  const cv=$("view"), x=cv.getContext("2d");
+  x.clearRect(0,0,cv.width,cv.height);
+  if(!$("transp").checked){x.fillStyle=$("color").value;x.fillRect(0,0,cv.width,cv.height)}
+  x.imageSmoothingEnabled=false;
+  x.drawImage(renderMine(frameNo%6,cv.width/48),0,0);
+}
+setInterval(()=>{frameNo++;paintMine()},70);
+
+/* minimal GIF89a encoder (no libraries) */
+function lzw(px,minSize,out){
+  const clear=1<<minSize, eoi=clear+1; let next=eoi+1, size=minSize+1, cur=0, sh=0, table=new Map();
+  const blk=[]; 
+  const emit=c=>{cur|=c<<sh; sh+=size; while(sh>=8){blk.push(cur&255);cur>>=8;sh-=8}};
+  emit(clear); let ib=px[0];
+  for(let i=1;i<px.length;i++){
+    const k=px[i], key=ib<<8|k, hit=table.get(key);
+    if(hit===undefined){
+      emit(ib);
+      if(next===4096){emit(clear);next=eoi+1;size=minSize+1;table=new Map()}
+      else{ if(next>=(1<<size)) size++; table.set(key,next++); }
+      ib=k;
+    } else ib=hit;
+  }
+  emit(ib); emit(eoi); if(sh>0) blk.push(cur&255);
+  out.push(minSize);
+  for(let i=0;i<blk.length;i+=255){const n=Math.min(255,blk.length-i);out.push(n);for(let j=0;j<n;j++)out.push(blk[i+j])}
+  out.push(0);
+}
+function encodeGIF(frames,w,h,delayCs,transparent){
+  // palette: exact colours when <=255, otherwise drop low bits until they fit
+  let drop=0, map, cols;
+  for(;;){
+    map=new Map(); cols=[];
+    for(const d of frames) for(let i=0;i<d.length;i+=4){
+      if(transparent&&d[i+3]<128) continue;
+      const key=((d[i]>>drop)<<16|(d[i+1]>>drop)<<8|(d[i+2]>>drop));
+      if(!map.has(key)){ map.set(key,cols.length+1); cols.push([d[i],d[i+1],d[i+2]]); }
+    }
+    if(cols.length<=255) break; drop++;
+  }
+  const pal=[[0,0,0],...cols]; let bits=2; while((1<<bits)<pal.length) bits++;
+  const out=[...[..."GIF89a"].map(c=>c.charCodeAt(0)), w&255,w>>8,h&255,h>>8, 0x80|(bits-1), 0, 0];
+  for(let i=0;i<(1<<bits);i++) out.push(...(pal[i]||[0,0,0]));
+  out.push(0x21,0xFF,0x0B,...[..."NETSCAPE2.0"].map(c=>c.charCodeAt(0)),3,1,0,0,0);
+  for(const d of frames){
+    out.push(0x21,0xF9,4,(transparent?8:4)|(transparent?1:0),delayCs&255,delayCs>>8,0,0);
+    out.push(0x2C,0,0,0,0,w&255,w>>8,h&255,h>>8,0);
+    const px=new Uint8Array(w*h);
+    for(let i=0,j=0;i<d.length;i+=4,j++){
+      px[j]=(transparent&&d[i+3]<128)?0:map.get(((d[i]>>drop)<<16|(d[i+1]>>drop)<<8|(d[i+2]>>drop)));
+    }
+    lzw(px,bits,out);
+  }
+  out.push(0x3B);
+  return new Blob([new Uint8Array(out)],{type:"image/gif"});
+}
+function downloadGif(){
+  if(!chars[0].img||!mineLayers) return msg("Load a skin first.");
+  const K=+$("gsize").value, tr=$("transp").checked, frames=[];
+  const col=$("color").value, r=parseInt(col.slice(1,3),16),g=parseInt(col.slice(3,5),16),b=parseInt(col.slice(5,7),16);
+  for(let f=0;f<6;f++){
+    const c=document.createElement("canvas"); c.width=48*K; c.height=36*K; const x=c.getContext("2d");
+    if(!tr){x.fillStyle=col;x.fillRect(0,0,c.width,c.height)}
+    x.drawImage(renderMine(f,K),0,0);
+    frames.push(x.getImageData(0,0,c.width,c.height).data);
+  }
+  const blob=encodeGIF(frames,48*K,36*K,7,tr), a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="mining.gif"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
 /* ---------- 2D icon: flat pixel style with black outline, one character ---------- */
-let mode="3d";
 function drawIcon(x,size){
   const skin=chars[0].img, s=skin.width/64, aw=chars[0].slim?3:4;
   const U=size/16.8, O=.32, left=(size-11*U)/2, top=(size-12.3*U)/2;
@@ -259,6 +415,7 @@ function drawIcon(x,size){
 }
 
 function draw(canvas){
+  if(mode==="gif") return paintMine();
   if(!tex) return;
   const size=canvas.width, big=size*2, boxes=scene(), k=camera(boxes);
   glc.width=glc.height=big; gl.viewport(0,0,big,big);
@@ -320,6 +477,7 @@ function setSkin(img,who){
   }
   chars[who].slim = H===W && x.getImageData(54*s,20*s,1,1).data[3]===0;
   chars[who].img=c;
+  if(who===0 && !userSpark) $("spark").value=autoColor(c);
   upload();
 }
 // both skins share one texture, side by side
@@ -375,10 +533,18 @@ for(const name in POSES){
 }
 function setMode(m){
   mode=m; cur=0; $("nick").value=""; msg("");
-  $("m3d").className=m==="3d"?"on":""; $("m2d").className=m==="2d"?"on":"";
+  for(const [id,n] of [["m3d","3d"],["m2d","2d"],["mgif","gif"]]) $(id).className=m===n?"on":"";
   for(const el of document.querySelectorAll(".only3d")) el.style.display=m==="3d"?"":"none";
+  for(const el of document.querySelectorAll(".onlygif")) el.style.display=m==="gif"?"":"none";
+  $("circlbl").style.display=m==="gif"?"none":"";
+  const v=$("view"); v.width=m==="gif"?768:720; v.height=m==="gif"?576:720; v.style.aspectRatio=m==="gif"?"4/3":"1";
+  $("bajar").textContent=m==="gif"?"Download GIF":"Download PNG (1200×1200)";
+  if(m!=="gif") $("view").classList.toggle("circulo",$("circ").checked); else $("view").classList.remove("circulo");
   sync(); redraw();
 }
+$("spark").oninput=()=>{userSpark=true};
+$("sparkAuto").onclick=()=>{userSpark=false;if(chars[0].img)$("spark").value=autoColor(chars[0].img)};
+$("mgif").onclick=()=>setMode("gif");
 $("m3d").onclick=()=>setMode("3d");
 $("m2d").onclick=()=>{$("degr").checked=true;setMode("2d")};
 function sync(){
@@ -404,6 +570,7 @@ $("file").onchange=e=>byFile(e.target.files[0]);
 addEventListener("dragover",e=>e.preventDefault());
 addEventListener("drop",e=>{e.preventDefault();byFile(e.dataTransfer.files[0])});
 $("bajar").onclick=()=>{
+  if(mode==="gif") return downloadGif();
   const c=document.createElement("canvas");c.width=c.height=1200;draw(c);
   c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="pfp.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
 };
